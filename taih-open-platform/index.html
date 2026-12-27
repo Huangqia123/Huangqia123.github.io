@@ -347,7 +347,7 @@ textarea.input{min-height:160px; resize:vertical; line-height:1.6}
       </div>
     </div>
     <h1 class="hero-title">把大模型能力，<br>接进你的<span class="grad">每一行代码</span>。</h1>
-    <p class="hero-desc">专属于我们的 AI 接口网关。GitHub 一键登录，创建你的 <span class="mono">SK</span> 密钥，立刻通过 OpenAI 兼容接口调用真实模型。</p>
+    <p class="hero-desc">专属于我们的 AI 接口网关。GitHub 一键登录，创建你的 <span class="mono">sk-</span> 密钥，立刻通过 OpenAI 兼容接口调用真实模型。</p>
     <div class="hero-feats">
       <div class="feat">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m5 8 4 4-4 4M12 16h6"/></svg>
@@ -355,7 +355,7 @@ textarea.input{min-height:160px; resize:vertical; line-height:1.6}
       </div>
       <div class="feat">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
-        SK 密钥 · 32 位随机 · 只展示一次
+        sk- 密钥 · 32 位随机 · 只展示一次
       </div>
       <div class="feat">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
@@ -522,7 +522,7 @@ textarea.input{min-height:160px; resize:vertical; line-height:1.6}
         <div class="page-head">
           <div>
             <h1>API Keys</h1>
-            <p>每个密钥都是 <span class="mono">SK</span> + 32 位小写字母和数字，服务端只保存哈希。</p>
+            <p>每个密钥都是 <span class="mono">sk-</span> + 32 位小写字母和数字，服务端只保存哈希。</p>
           </div>
           <button class="btn btn-primary" id="create-key-btn" type="button">＋ 创建 API Key</button>
         </div>
@@ -547,7 +547,7 @@ textarea.input{min-height:160px; resize:vertical; line-height:1.6}
             <div class="stack" style="gap:12px">
               <div>
                 <label class="field-label" for="play-key">API Key（Authorization: Bearer）</label>
-                <input class="input mono" id="play-key" type="password" autocomplete="off" spellcheck="false" placeholder="SKxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+                <input class="input mono" id="play-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
               </div>
               <div>
                 <label class="field-label" for="play-model">模型</label>
@@ -589,8 +589,8 @@ textarea.input{min-height:160px; resize:vertical; line-height:1.6}
             <h3 class="card-title">1. 基本信息</h3>
             <div class="doc-list">
               <li>API 调用地址：<code id="doc-base">—</code></li>
-              <li>鉴权方式：请求头 <code>Authorization: Bearer SK...</code>（也支持 <code>X-API-Key</code>）</li>
-              <li>密钥格式：<code>SK</code> 开头 + 32 位小写字母和数字</li>
+              <li>鉴权方式：请求头 <code>Authorization: Bearer sk-...</code>（也支持 <code>X-API-Key</code>）</li>
+              <li>密钥格式：<code>sk-</code> 开头 + 32 位小写字母和数字</li>
               <li>模型：<code>taih-qwen-3b</code>（别名 <code>qwen2.5-3b</code>）</li>
               <li>接口：<code>GET /v1/models</code>、<code>POST /v1/chat/completions</code>、<code>GET /v1/ping</code></li>
             </div>
@@ -763,7 +763,7 @@ textarea.input{min-height:160px; resize:vertical; line-height:1.6}
     if ($('#sent-email')) $('#sent-email').textContent = state.pendingEmail || '';
     const $curl = $('#quick-curl');
     if ($curl) {
-      $curl.textContent = `curl ${bu}/chat/completions \\\n  -H "Authorization: Bearer SK你的密钥" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"taih-qwen-3b","messages":[{"role":"user","content":"你好"}]}'`;
+      $curl.textContent = `curl ${bu}/chat/completions \\\n  -H "Authorization: Bearer sk-你的密钥" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"taih-qwen-3b","messages":[{"role":"user","content":"你好"}]}'`;
     }
     const $docBase = $('#doc-base');
     if ($docBase) $docBase.textContent = bu;
@@ -1114,10 +1114,10 @@ textarea.input{min-height:160px; resize:vertical; line-height:1.6}
   /* ---------------- 文档 ---------------- */
   function renderDocs() {
     const bu = baseUrl();
-    const pingCode = `curl ${bu}/ping \\\n  -H "Authorization: Bearer SK你的密钥"`;
-    const curlCode = `curl ${bu}/chat/completions \\\n  -H "Authorization: Bearer SK你的密钥" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "taih-qwen-3b",\n    "messages": [{"role": "user", "content": "你好，介绍一下你自己"}],\n    "max_tokens": 512\n  }'`;
-    const pyCode = `import requests\n\nresp = requests.post(\n    "${bu}/chat/completions",\n    headers={"Authorization": "Bearer SK你的密钥"},\n    json={\n        "model": "taih-qwen-3b",\n        "messages": [{"role": "user", "content": "你好，介绍一下你自己"}],\n        "max_tokens": 512,\n    },\n    timeout=120,\n)\nresp.raise_for_status()\nprint(resp.json()["choices"][0]["message"]["content"])`;
-    const jsCode = `const res = await fetch("${bu}/chat/completions", {\n  method: "POST",\n  headers: {\n    "Content-Type": "application/json",\n    "Authorization": "Bearer SK你的密钥",\n  },\n  body: JSON.stringify({\n    model: "taih-qwen-3b",\n    messages: [{ role: "user", content: "你好，介绍一下你自己" }],\n    max_tokens: 512,\n  }),\n});\nconst data = await res.json();\nconsole.log(data.choices[0].message.content);`;
+    const pingCode = `curl ${bu}/ping \\\n  -H "Authorization: Bearer sk-你的密钥"`;
+    const curlCode = `curl ${bu}/chat/completions \\\n  -H "Authorization: Bearer sk-你的密钥" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "taih-qwen-3b",\n    "messages": [{"role": "user", "content": "你好，介绍一下你自己"}],\n    "max_tokens": 512\n  }'`;
+    const pyCode = `import requests\n\nresp = requests.post(\n    "${bu}/chat/completions",\n    headers={"Authorization": "Bearer sk-你的密钥"},\n    json={\n        "model": "taih-qwen-3b",\n        "messages": [{"role": "user", "content": "你好，介绍一下你自己"}],\n        "max_tokens": 512,\n    },\n    timeout=120,\n)\nresp.raise_for_status()\nprint(resp.json()["choices"][0]["message"]["content"])`;
+    const jsCode = `const res = await fetch("${bu}/chat/completions", {\n  method: "POST",\n  headers: {\n    "Content-Type": "application/json",\n    "Authorization": "Bearer sk-你的密钥",\n  },\n  body: JSON.stringify({\n    model: "taih-qwen-3b",\n    messages: [{ role: "user", content: "你好，介绍一下你自己" }],\n    max_tokens: 512,\n  }),\n});\nconst data = await res.json();\nconsole.log(data.choices[0].message.content);`;
     $('#doc-ping').innerHTML = codeBlock('cURL · 验证密钥', pingCode);
     $('#doc-curl').innerHTML = codeBlock('cURL · 非流式', curlCode);
     $('#doc-python').innerHTML = codeBlock('Python · requests', pyCode);
