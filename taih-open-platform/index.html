@@ -323,7 +323,7 @@ textarea.input{min-height:160px; resize:vertical; line-height:1.6}
 <div id="toast" role="status" aria-live="polite"></div>
 
 <!-- ================= 登录 / 注册 ================= -->
-<main id="login-view" class="login-shell hidden">
+<main id="login-view" class="login-shell">
   <section class="brand-side">
     <div class="brand-head">
       <div class="logo">
@@ -722,13 +722,24 @@ textarea.input{min-height:160px; resize:vertical; line-height:1.6}
     }
   }
 
+  async function fetchTimeout(url, opts = {}, ms = 10000) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms);
+    try {
+      return await fetch(url, { ...opts, signal: ctrl.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async function api(path, opts = {}) {
     const headers = Object.assign({'Content-Type': 'application/json'}, opts.headers || {});
-    const res = await fetch(apiUrl(path), {
+    const ms = opts.timeout || 12000;
+    const res = await fetchTimeout(apiUrl(path), {
       credentials: 'include',
       ...opts,
       headers,
-    });
+    }, ms);
     let data = {};
     try { data = await res.json(); } catch (e) {}
     if (!res.ok || data.ok === false) {
@@ -789,7 +800,7 @@ textarea.input{min-height:160px; resize:vertical; line-height:1.6}
 
   async function loadProviders() {
     try {
-      const res = await fetch(apiUrl('/api/auth/providers'), { credentials: 'include' });
+      const res = await fetchTimeout(apiUrl('/api/auth/providers'), { credentials: 'include' }, 8000);
       const data = await res.json();
       if (!res.ok || !data || data.ok === false) throw new Error('providers_failed');
       setOAuthButtons(data);
@@ -1135,10 +1146,21 @@ textarea.input{min-height:160px; resize:vertical; line-height:1.6}
     bindLogin();
     bindApp();
     updateBaseTexts();
+    // 先让登录卡片立即出现，网络慢时也不会黑屏
+    $('#login-view').classList.remove('hidden');
+    loadProviders();
+    fetchTimeout(apiUrl('/api/health'), { credentials: 'include' }, 6000)
+      .then((r) => r.json())
+      .then((h) => {
+        if (h && h.model) {
+          $('#login-model').textContent = h.model;
+          $('#model-id').textContent = h.model;
+        }
+      })
+      .catch(() => {});
     // 处理 OAuth 回调参数（?oauth=ok / ?oauth=error&reason=...）
     const params = new URLSearchParams(location.search);
     const oauthResult = params.get('oauth');
-    const oauthProvider = params.get('provider') || '';
     const oauthReason = params.get('reason') || '';
     if (oauthResult) {
       params.delete('oauth'); params.delete('provider'); params.delete('reason');
@@ -1147,16 +1169,8 @@ textarea.input{min-height:160px; resize:vertical; line-height:1.6}
       if (oauthResult === 'error') state.oauthError = oauthReason || '登录失败，请重试';
       if (oauthResult === 'ok') setTimeout(() => toast('GitHub 登录成功'), 350);
     }
-    // 拉取公开健康信息（模型名）
     try {
-      const h = await fetch(apiUrl('/api/health'), { credentials: 'include' }).then((r) => r.json());
-      if (h && h.model) {
-        $('#login-model').textContent = h.model;
-        $('#model-id').textContent = h.model;
-      }
-    } catch (e) {}
-    try {
-      const me = await api('/api/auth/me');
+      const me = await api('/api/auth/me', { timeout: 7000 });
       state.user = me.user;
       showApp();
     } catch (e) {
