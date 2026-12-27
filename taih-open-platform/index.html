@@ -1,0 +1,1200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Termux AI Harness 开放平台</title>
+<meta name="description" content="Termux AI Harness 开放平台 · 专属 AI 接口网关 · 邮箱验证码登录 · OpenAI 兼容接口">
+<style>
+:root{
+  --bg:#050810; --bg2:#080e18; --panel:#0c1421; --panel2:#101a2a;
+  --line:rgba(255,255,255,.085); --line2:rgba(255,255,255,.14);
+  --text:#e9eef7; --muted:#8b9bb4; --dim:#5f6f88;
+  --teal:#27e0b2; --teal2:#12b896; --blue:#5b8cff; --amber:#ffb454; --red:#ff5f7d;
+  --mono:ui-monospace,SFMono-Regular,"Cascadia Code","JetBrains Mono",Consolas,"Liberation Mono",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --radius:18px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;min-height:100%}
+body{
+  background:var(--bg); color:var(--text); font-family:var(--sans);
+  font-size:15px; line-height:1.55; -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+body::before{
+  content:""; position:fixed; inset:0; z-index:-2; pointer-events:none;
+  background:
+    radial-gradient(600px 420px at 12% -5%, rgba(39,224,178,.13), transparent 65%),
+    radial-gradient(700px 500px at 95% 0%, rgba(91,140,255,.12), transparent 65%),
+    radial-gradient(600px 500px at 50% 110%, rgba(18,184,150,.07), transparent 70%),
+    linear-gradient(180deg,#050810,#070c15 55%,#050810);
+}
+body::after{
+  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.35;
+  background-image:
+    linear-gradient(rgba(255,255,255,.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.028) 1px, transparent 1px);
+  background-size:46px 46px;
+  mask-image:radial-gradient(ellipse 90% 70% at 50% 20%, #000 25%, transparent 85%);
+  -webkit-mask-image:radial-gradient(ellipse 90% 70% at 50% 20%, #000 25%, transparent 85%);
+}
+a{color:var(--teal); text-decoration:none}
+button,input,textarea,select{font-family:inherit; font-size:inherit; color:inherit}
+button{cursor:pointer}
+.hidden{display:none !important}
+::selection{background:rgba(39,224,178,.28)}
+
+/* ---------- shared ---------- */
+.logo{display:flex; align-items:center; gap:11px; min-width:0}
+.logo-mark{
+  width:42px; height:42px; border-radius:13px; flex-shrink:0;
+  background:linear-gradient(145deg,#12332f,#0c1d2c);
+  border:1px solid rgba(39,224,178,.35);
+  display:grid; place-items:center;
+  box-shadow:0 0 0 1px rgba(0,0,0,.3), 0 8px 24px rgba(39,224,178,.12);
+}
+.logo-mark svg{width:27px; height:27px; display:block}
+.logo-name{font-weight:800; letter-spacing:.2px; font-size:16px; line-height:1.15; white-space:nowrap}
+.logo-name em{font-style:normal; color:var(--teal)}
+.logo-sub{font-size:10.5px; color:var(--dim); letter-spacing:.14em; text-transform:uppercase; font-family:var(--mono); margin-top:2px}
+.pill{display:inline-flex; align-items:center; gap:7px; padding:5px 11px; border-radius:999px; font-size:12px; border:1px solid var(--line2); background:rgba(255,255,255,.035); color:var(--muted); white-space:nowrap}
+.pill i{width:7px; height:7px; border-radius:50%; background:var(--dim); box-shadow:0 0 0 3px rgba(255,255,255,.04)}
+.pill.ok{color:#8ff5dd; border-color:rgba(39,224,178,.28); background:rgba(39,224,178,.08)}
+.pill.ok i{background:var(--teal); box-shadow:0 0 10px rgba(39,224,178,.8)}
+.pill.warn{color:#ffd18f; border-color:rgba(255,180,84,.28); background:rgba(255,180,84,.08)}
+.pill.warn i{background:var(--amber)}
+.btn{
+  border:1px solid var(--line2); background:rgba(255,255,255,.045); color:var(--text);
+  padding:10px 16px; border-radius:11px; font-weight:650; font-size:14px;
+  transition:transform .12s ease, background .15s ease, border-color .15s ease, opacity .15s ease;
+  display:inline-flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap;
+}
+.btn:hover{background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.2)}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.45; cursor:not-allowed}
+.btn-primary{
+  border:none; color:#031712; font-weight:800;
+  background:linear-gradient(135deg,#31ecc0,#14bfa0);
+  box-shadow:0 8px 24px rgba(39,224,178,.22), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.btn-primary:hover{filter:brightness(1.06); background:linear-gradient(135deg,#31ecc0,#14bfa0)}
+.btn-ghost{background:transparent}
+.btn-danger{color:#ff9db0; border-color:rgba(255,95,125,.28); background:rgba(255,95,125,.07)}
+.btn-danger:hover{background:rgba(255,95,125,.14); border-color:rgba(255,95,125,.45)}
+.btn-sm{padding:7px 11px; border-radius:9px; font-size:12.5px}
+.icon-btn{width:34px; height:34px; padding:0; border-radius:10px; border:1px solid var(--line); background:rgba(255,255,255,.035); display:grid; place-items:center; color:var(--muted)}
+.icon-btn:hover{color:var(--text); background:rgba(255,255,255,.08)}
+.card{
+  background:linear-gradient(180deg,rgba(17,27,44,.88),rgba(11,19,32,.9));
+  border:1px solid var(--line); border-radius:var(--radius);
+  padding:22px; position:relative; overflow:hidden;
+  box-shadow:0 18px 50px rgba(0,0,0,.25);
+}
+.card::before{content:""; position:absolute; inset:0 0 auto 0; height:1px; background:linear-gradient(90deg,transparent,rgba(255,255,255,.10),transparent)}
+.card-title{font-size:15px; font-weight:750; margin:0 0 4px; display:flex; align-items:center; gap:8px}
+.card-sub{font-size:12.5px; color:var(--muted); margin:0}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+
+/* ---------- login ---------- */
+.login-shell{min-height:100dvh; display:grid; grid-template-columns:1.08fr .92fr; max-width:1240px; margin:0 auto; padding:34px 30px; gap:50px; align-items:center}
+.brand-side{padding:24px 0 24px 12px}
+.brand-head{display:flex; align-items:center; gap:12px; margin-bottom:42px}
+.hero-title{font-size:clamp(35px,4.6vw,58px); line-height:1.08; letter-spacing:-1.5px; font-weight:850; margin:0 0 20px}
+.hero-title .grad{background:linear-gradient(100deg,#38f0c5 5%,#7aa7ff 60%,#c9a6ff 100%); -webkit-background-clip:text; background-clip:text; color:transparent}
+.hero-desc{color:var(--muted); font-size:15.5px; max-width:520px; margin:0 0 30px; line-height:1.8}
+.hero-feats{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; max-width:540px}
+.feat{display:flex; align-items:center; gap:10px; padding:11px 13px; border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.025); font-size:12.5px; color:#c8d4e5}
+.feat svg{flex-shrink:0; color:var(--teal)}
+.hero-foot{margin-top:28px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--dim)}
+.auth-card{width:100%; max-width:460px; justify-self:end; padding:28px}
+.auth-card h2{margin:0 0 6px; font-size:22px; letter-spacing:-.3px}
+.auth-card .sub{color:var(--muted); font-size:13px; margin:0 0 22px}
+.field-label{display:block; font-size:12px; color:var(--muted); margin:0 0 6px; font-weight:600}
+.input{
+  width:100%; background:rgba(5,10,18,.72); border:1px solid var(--line2); border-radius:11px;
+  padding:12px 13px; outline:none; transition:border-color .15s, box-shadow .15s; font-size:14px;
+}
+.input::placeholder{color:#52627a}
+.input:focus{border-color:rgba(39,224,178,.55); box-shadow:0 0 0 3px rgba(39,224,178,.11)}
+.input-row{display:flex; gap:9px}
+.input-row .input{flex:1; min-width:0}
+.code-input{letter-spacing:.34em; font-family:var(--mono); font-weight:700; font-size:17px; text-align:center; padding-left:18px}
+.form-error{color:#ff9db0; font-size:12.5px; margin:10px 0 0; min-height:17px}
+.auth-note{margin-top:16px; padding-top:15px; border-top:1px solid var(--line); font-size:11.5px; color:var(--dim); line-height:1.65}
+.mail-preview{
+  margin-top:16px; border:1px solid rgba(255,180,84,.28); border-radius:14px;
+  background:linear-gradient(180deg,rgba(255,180,84,.07),rgba(12,20,33,.72)); overflow:hidden;
+}
+.mail-head{padding:12px 14px; border-bottom:1px solid rgba(255,180,84,.16); display:flex; align-items:center; gap:8px; font-size:11.5px; color:#ffd18f; font-weight:650}
+.mail-meta{padding:10px 14px 0; font-size:11.5px; color:var(--muted); line-height:1.7}
+.mail-body{padding:10px 14px 14px; font-size:13px; line-height:1.75; color:#e9eef7; white-space:pre-wrap; word-break:break-word}
+.mail-body .code-badge{font-family:var(--mono); font-weight:800; color:#8ff5dd; background:rgba(39,224,178,.12); border:1px solid rgba(39,224,178,.25); padding:1px 7px; border-radius:6px; letter-spacing:.12em}
+.mail-foot{padding:9px 14px; border-top:1px dashed rgba(255,180,84,.18); font-size:11px; color:var(--dim)}
+.auth-success{padding:11px 13px; border-radius:11px; background:rgba(39,224,178,.08); border:1px solid rgba(39,224,178,.25); color:#9af6e1; font-size:12.5px; margin-top:14px; line-height:1.6}
+.link-btn{background:none; border:none; padding:0; color:var(--teal); font-size:12px; cursor:pointer}
+
+/* ---------- app shell ---------- */
+.app{min-height:100dvh; display:flex; flex-direction:column}
+.topbar{
+  height:66px; padding:0 24px; display:flex; align-items:center; justify-content:space-between; gap:16px;
+  border-bottom:1px solid var(--line); background:rgba(7,12,21,.78); backdrop-filter:blur(18px);
+  position:sticky; top:0; z-index:30;
+}
+.topbar-left{display:flex; align-items:center; gap:18px; min-width:0}
+.topbar-right{display:flex; align-items:center; gap:10px; min-width:0}
+.user-chip{display:flex; align-items:center; gap:8px; padding:5px 10px 5px 5px; border-radius:999px; border:1px solid var(--line); background:rgba(255,255,255,.03); font-size:12.5px; color:#cbd5e4; max-width:260px}
+.avatar{width:26px; height:26px; border-radius:50%; background:linear-gradient(135deg,#27e0b2,#5b8cff); color:#04130f; display:grid; place-items:center; font-weight:850; font-size:11px; flex-shrink:0}
+.user-chip span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.app-body{display:flex; flex:1; width:100%; max-width:1280px; margin:0 auto; padding:24px 24px 60px; gap:24px}
+.side-nav{width:206px; flex-shrink:0; display:flex; flex-direction:column; gap:5px; position:sticky; top:90px; align-self:flex-start}
+.nav-btn{
+  display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:10px 12px; border-radius:11px;
+  background:transparent; border:1px solid transparent; color:var(--muted); font-weight:600; font-size:13.5px;
+  transition:all .15s ease;
+}
+.nav-btn svg{width:17px; height:17px; flex-shrink:0; opacity:.85}
+.nav-btn:hover{color:var(--text); background:rgba(255,255,255,.04)}
+.nav-btn.active{color:#9af6e1; background:rgba(39,224,178,.09); border-color:rgba(39,224,178,.22)}
+.content{flex:1; min-width:0; max-width:1000px}
+.tab-panel{display:none; animation:fadeUp .28s ease}
+.tab-panel.active{display:block}
+@keyframes fadeUp{from{opacity:0; transform:translateY(6px)}to{opacity:1; transform:none}}
+.page-head{display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin:2px 0 20px; flex-wrap:wrap}
+.page-head h1{font-size:24px; letter-spacing:-.4px; margin:0 0 3px}
+.page-head p{margin:0; color:var(--muted); font-size:13px}
+.stack{display:flex; flex-direction:column; gap:16px}
+.grid2{display:grid; grid-template-columns:1.35fr .65fr; gap:16px}
+.stats-grid{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px}
+.stat{padding:16px; border-radius:15px; border:1px solid var(--line); background:linear-gradient(180deg,rgba(17,27,44,.8),rgba(10,17,29,.85))}
+.stat .k{font-size:11.5px; color:var(--dim); letter-spacing:.03em; margin-bottom:6px}
+.stat .v{font-size:23px; font-weight:800; letter-spacing:-.5px; line-height:1.2}
+.stat .v small{font-size:11px; color:var(--muted); font-weight:500; margin-left:4px}
+.stat .v.model{font-family:var(--mono); font-size:16px; color:#9af6e1}
+
+.base-box{display:flex; align-items:center; gap:8px; padding:11px 12px; border-radius:11px; background:rgba(4,9,16,.72); border:1px solid var(--line2); margin-top:10px}
+.base-box code{flex:1; min-width:0; overflow-x:auto; white-space:nowrap; font-family:var(--mono); font-size:13px; color:#b9f8e8; scrollbar-width:none}
+.base-box code::-webkit-scrollbar{display:none}
+.endpoint-chips{display:flex; flex-wrap:wrap; gap:7px; margin-top:11px}
+.endpoint-chip{font-family:var(--mono); font-size:11.5px; color:var(--muted); border:1px solid var(--line); background:rgba(255,255,255,.025); padding:4px 8px; border-radius:7px}
+.endpoint-chip b{color:var(--teal); font-weight:650}
+.code-block{border:1px solid var(--line); border-radius:13px; overflow:hidden; background:#060b13; margin-top:11px}
+.code-head{display:flex; align-items:center; justify-content:space-between; padding:7px 11px; border-bottom:1px solid var(--line); font-size:11.5px; color:var(--dim); background:rgba(255,255,255,.022)}
+.copy-mini{border:1px solid var(--line); background:rgba(255,255,255,.035); color:var(--muted); border-radius:7px; font-size:11px; padding:3px 8px; cursor:pointer}
+.copy-mini:hover{color:var(--text); background:rgba(255,255,255,.08)}
+.code-block pre{margin:0; padding:12px 13px; overflow-x:auto; font-family:var(--mono); font-size:12px; line-height:1.65; color:#cdd9ea}
+.code-block pre code{font-family:inherit}
+
+.keys-wrap{display:flex; flex-direction:column; gap:10px}
+.key-item{padding:15px 16px; border:1px solid var(--line); border-radius:14px; background:rgba(10,18,31,.75); display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap}
+.key-item.revoked{opacity:.55}
+.key-main{min-width:0; flex:1}
+.key-name{font-weight:700; font-size:14px; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.key-hint{font-family:var(--mono); font-size:12px; color:var(--muted); margin-top:4px; word-break:break-all}
+.key-meta{display:flex; gap:12px; flex-wrap:wrap; font-size:11.5px; color:var(--dim); margin-top:6px}
+.key-actions{display:flex; gap:8px; align-items:center}
+.badge{font-size:10.5px; padding:2px 7px; border-radius:999px; border:1px solid rgba(39,224,178,.3); color:#8ff5dd; background:rgba(39,224,178,.08); font-weight:600}
+.badge.off{border-color:rgba(255,255,255,.12); color:var(--muted); background:rgba(255,255,255,.04)}
+.notice{padding:11px 13px; border-radius:11px; border:1px solid rgba(255,180,84,.24); background:rgba(255,180,84,.06); color:#f4d29c; font-size:12.5px; line-height:1.65}
+.empty{padding:34px 16px; text-align:center; color:var(--dim); font-size:13px; border:1px dashed var(--line2); border-radius:14px}
+.table-wrap{overflow-x:auto}
+table.logs{width:100%; border-collapse:collapse; font-size:12px}
+table.logs th{text-align:left; color:var(--dim); font-weight:600; padding:8px 8px; border-bottom:1px solid var(--line); white-space:nowrap}
+table.logs td{padding:9px 8px; border-bottom:1px solid rgba(255,255,255,.045); color:#c7d3e4; white-space:nowrap}
+table.logs tr:last-child td{border-bottom:none}
+.status-code{font-family:var(--mono); font-weight:700; color:var(--teal)}
+.status-code.err{color:#ff8ea3}
+
+/* playground */
+.play-grid{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+textarea.input{min-height:160px; resize:vertical; line-height:1.6}
+.play-result{min-height:230px; border:1px solid var(--line); border-radius:14px; background:#060b13; padding:15px; font-size:13px; line-height:1.75; white-space:pre-wrap; word-break:break-word; overflow:auto; max-height:520px}
+.play-result .placeholder{color:var(--dim)}
+.play-meta{display:flex; flex-wrap:wrap; gap:8px; margin-top:11px; font-size:11.5px; color:var(--dim)}
+
+/* docs */
+.doc-grid{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+.doc-section{margin-bottom:16px}
+.doc-section h3{font-size:15px; margin:0 0 4px}
+.doc-section p{font-size:13px; color:var(--muted); margin:0}
+.doc-list{margin:12px 0 0; padding-left:18px; color:var(--muted); font-size:12.5px; line-height:1.9}
+.doc-list code{font-family:var(--mono); color:#b9f8e8; background:rgba(255,255,255,.04); padding:1px 5px; border-radius:5px}
+
+/* modals */
+.modal{position:fixed; inset:0; z-index:80; display:grid; place-items:center; padding:20px; background:rgba(2,5,10,.72); backdrop-filter:blur(8px)}
+.modal-box{width:100%; max-width:500px; max-height:92dvh; overflow:auto; background:linear-gradient(180deg,#101a2b,#0b1320); border:1px solid var(--line2); border-radius:19px; padding:24px; box-shadow:0 30px 90px rgba(0,0,0,.55); animation:pop .2s ease}
+@keyframes pop{from{opacity:0; transform:scale(.97) translateY(6px)}to{opacity:1; transform:none}}
+.modal-box h3{margin:0 0 5px; font-size:18px}
+.modal-box .desc{color:var(--muted); font-size:12.5px; margin:0 0 16px}
+.modal-actions{display:flex; justify-content:flex-end; gap:9px; margin-top:18px; flex-wrap:wrap}
+.key-reveal{
+  margin-top:13px; padding:15px 14px; border-radius:13px; cursor:pointer;
+  border:1px solid rgba(39,224,178,.34); background:rgba(39,224,178,.075);
+  font-family:var(--mono); font-size:13.5px; font-weight:700; color:#a9fbe9;
+  word-break:break-all; line-height:1.6; transition:background .15s, border-color .15s; user-select:all;
+}
+.key-reveal:hover{background:rgba(39,224,178,.12); border-color:rgba(39,224,178,.55)}
+.reveal-tip{display:flex; align-items:center; gap:7px; margin-top:10px; font-size:12px; color:var(--muted)}
+.reveal-tip.ok{color:#8ff5dd}
+.warn-box{padding:10px 12px; border-radius:10px; background:rgba(255,180,84,.08); border:1px solid rgba(255,180,84,.25); color:#f4d29c; font-size:12.5px; line-height:1.65}
+
+/* toast */
+#toast{position:fixed; left:50%; bottom:28px; transform:translate(-50%,16px); z-index:120; background:#0f1c2d; border:1px solid rgba(39,224,178,.35); color:#d9fff5; padding:10px 16px; border-radius:12px; font-size:13px; box-shadow:0 16px 50px rgba(0,0,0,.5); opacity:0; pointer-events:none; transition:all .22s ease; max-width:88vw; text-align:center}
+#toast.show{opacity:1; transform:translate(-50%,0)}
+
+/* responsive */
+@media (max-width: 980px){
+  .login-shell{grid-template-columns:1fr; max-width:620px; padding:24px 18px 40px; gap:24px}
+  .brand-side{padding:4px 0 0}
+  .brand-head{margin-bottom:26px}
+  .hero-desc{margin-bottom:20px}
+  .auth-card{justify-self:stretch; max-width:none}
+  .grid2{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .play-grid,.doc-grid{grid-template-columns:1fr}
+  .app-body{padding:16px 14px 50px; flex-direction:column; gap:14px}
+  .side-nav{width:100%; flex-direction:row; overflow-x:auto; position:sticky; top:70px; z-index:20; padding:5px; background:rgba(8,14,24,.9); border:1px solid var(--line); border-radius:13px; backdrop-filter:blur(16px); scrollbar-width:none}
+  .side-nav::-webkit-scrollbar{display:none}
+  .nav-btn{width:auto; white-space:nowrap; padding:8px 12px}
+  .topbar{height:58px; padding:0 12px; gap:8px}
+  .logo-sub{display:none}
+  .logo-mark{width:32px; height:32px; border-radius:10px}
+  .logo-mark svg{width:21px; height:21px}
+  .logo{flex-wrap:nowrap}
+  .logo-name{font-size:12.5px; letter-spacing:-.1px; white-space:normal; line-height:1.15}
+  .user-chip{max-width:none; padding:4px; font-size:11.5px; gap:0}
+  .user-chip span:last-child{display:none}
+  .topbar-right{gap:6px}
+  .hide-sm{display:none}
+}
+@media (max-width: 520px){
+  .hero-title{font-size:33px}
+  .hero-feats{grid-template-columns:1fr}
+  .auth-card{padding:20px 16px}
+  .card{padding:17px}
+  .stats-grid{grid-template-columns:repeat(2,1fr); gap:9px}
+  .stat{padding:13px}
+  .stat .v{font-size:20px}
+  .key-item{align-items:flex-start; flex-direction:column}
+  .key-actions{width:100%; justify-content:flex-end}
+  .page-head h1{font-size:21px}
+}
+</style>
+</head>
+<body>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- ================= 登录 / 注册 ================= -->
+<main id="login-view" class="login-shell hidden">
+  <section class="brand-side">
+    <div class="brand-head">
+      <div class="logo">
+        <div class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none">
+            <defs>
+              <linearGradient id="lg1" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#35f0c5"/><stop offset="1" stop-color="#5b8cff"/>
+              </linearGradient>
+            </defs>
+            <path d="M10 15.5 L19.5 24 L10 32.5" stroke="url(#lg1)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M27 16.5c4.8-2.2 8.8-1.8 12 1.2-3 3.4-7.2 4.2-12 2.2v-3.4Z" fill="url(#lg1)" opacity=".92"/>
+            <path d="M27 31.5c4.8 2.2 8.8 1.8 12-1.2-3-3.4-7.2-4.2-12-2.2v3.4Z" fill="url(#lg1)" opacity=".55"/>
+            <circle cx="25.4" cy="24" r="2.1" fill="#b9f8e8"/>
+          </svg>
+        </div>
+        <div>
+          <div class="logo-name">Termux AI Harness <em>开放平台</em></div>
+          <div class="logo-sub">Termux AI Harness Open Platform</div>
+        </div>
+      </div>
+    </div>
+    <h1 class="hero-title">把大模型能力，<br>接进你的<span class="grad">每一行代码</span>。</h1>
+    <p class="hero-desc">专属于我们的 AI 接口网关。一个邮箱即可登录，创建你的 <span class="mono">SK</span> 密钥，立刻通过 OpenAI 兼容接口调用真实模型。</p>
+    <div class="hero-feats">
+      <div class="feat">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m5 8 4 4-4 4M12 16h6"/></svg>
+        邮箱验证码 · 安全登录 / 自动注册
+      </div>
+      <div class="feat">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+        SK 密钥 · 32 位随机 · 只展示一次
+      </div>
+      <div class="feat">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+        OpenAI 兼容 · 真实模型转发
+      </div>
+      <div class="feat">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        调用实时鉴权 · 支持流式输出
+      </div>
+    </div>
+    <div class="hero-foot">
+      <span class="pill ok"><i></i> 服务在线</span>
+      <span class="pill"><i></i> 模型：<span class="mono" id="login-model">taih-qwen-3b</span></span>
+      <span>by Huangqia123</span>
+    </div>
+  </section>
+
+  <section class="auth-card card">
+    <h2>邮箱验证码登录</h2>
+    <p class="sub">未注册的邮箱验证通过后自动创建账号，无需记密码。</p>
+
+    <div id="step-email">
+      <label class="field-label" for="email-input">邮箱地址</label>
+      <div class="input-row">
+        <input class="input" id="email-input" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" maxlength="254">
+        <button class="btn btn-primary" id="send-code-btn" type="button">发送验证码</button>
+      </div>
+      <div class="form-error" id="email-error"></div>
+      <div class="auth-note">
+        我们会向该邮箱发送一封 6 位数字验证码邮件，10 分钟内有效。<br>
+        验证码只发送到你的邮箱，请查收（没收到可看看垃圾箱）。
+      </div>
+    </div>
+
+    <div id="step-code" class="hidden">
+      <label class="field-label" for="code-input">6 位数字验证码</label>
+      <input class="input code-input" id="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+      <div class="form-error" id="code-error"></div>
+      <div style="display:flex; gap:9px; margin-top:12px">
+        <button class="btn btn-primary" id="verify-btn" type="button" style="flex:1">验证并登录</button>
+        <button class="btn btn-ghost" id="resend-btn" type="button">重新发送</button>
+      </div>
+      <div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap">
+        <span class="small muted">发送至：<span id="sent-email" class="mono" style="color:#cbd5e4"></span></span>
+        <button class="link-btn" id="change-email-btn" type="button">更换邮箱</button>
+      </div>
+    </div>
+
+    <div id="smtp-sent" class="auth-success hidden"></div>
+
+  </section>
+</main>
+
+<!-- ================= 控制台 ================= -->
+<div id="app-view" class="app hidden">
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="logo">
+        <div class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none">
+            <path d="M10 15.5 L19.5 24 L10 32.5" stroke="#35f0c5" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M27 16.5c4.8-2.2 8.8-1.8 12 1.2-3 3.4-7.2 4.2-12 2.2v-3.4Z" fill="#5b8cff" opacity=".9"/>
+            <circle cx="25.4" cy="24" r="2.1" fill="#b9f8e8"/>
+          </svg>
+        </div>
+        <div>
+          <div class="logo-name">Termux AI Harness <em>开放平台</em></div>
+          <div class="logo-sub">Open Platform</div>
+        </div>
+      </div>
+      <span class="pill ok hide-sm" id="top-status"><i></i> 服务在线</span>
+    </div>
+    <div class="topbar-right">
+      <div class="user-chip">
+        <span class="avatar" id="avatar">U</span>
+        <span id="user-email">—</span>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="logout-btn" type="button">退出</button>
+    </div>
+  </header>
+
+  <div class="app-body">
+    <nav class="side-nav" aria-label="控制台导航">
+      <button class="nav-btn active" data-tab="overview" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        概览
+      </button>
+      <button class="nav-btn" data-tab="keys" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+        API Keys
+      </button>
+      <button class="nav-btn" data-tab="playground" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        在线调试
+      </button>
+      <button class="nav-btn" data-tab="docs" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        接入文档
+      </button>
+    </nav>
+
+    <main class="content">
+      <!-- ============ 概览 ============ -->
+      <section class="tab-panel active" id="tab-overview">
+        <div class="page-head">
+          <div>
+            <h1>控制台概览</h1>
+            <p>管理你的 API 凭证，查看调用量，直接开始接入。</p>
+          </div>
+          <button class="btn btn-primary" id="quick-create-key" type="button">＋ 创建 API Key</button>
+        </div>
+
+        <div class="stack">
+          <div class="grid2">
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px">
+                <div>
+                  <h3 class="card-title">API 调用地址</h3>
+                  <p class="card-sub">OpenAI 兼容 · 在请求头带上你的 API Key 即可调用</p>
+                </div>
+                <span class="pill ok"><i></i> 可用</span>
+              </div>
+              <div class="base-box">
+                <code id="base-url">—</code>
+                <button class="icon-btn" id="copy-base" type="button" title="复制 API 调用地址" aria-label="复制 API 调用地址">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                </button>
+              </div>
+              <div class="endpoint-chips">
+                <span class="endpoint-chip"><b>GET</b> /models</span>
+                <span class="endpoint-chip"><b>POST</b> /chat/completions</span>
+                <span class="endpoint-chip"><b>GET</b> /ping</span>
+              </div>
+              <div class="code-block">
+                <div class="code-head"><span>快速测试 · curl</span><button class="copy-mini" type="button" data-copy-target="quick-curl">复制</button></div>
+                <pre><code id="quick-curl">—</code></pre>
+              </div>
+            </div>
+
+            <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:16px">
+              <div>
+                <h3 class="card-title">当前模型</h3>
+                <p class="card-sub">平台已接入真实本地推理引擎</p>
+                <div class="stat" style="margin-top:13px; background:rgba(4,9,16,.6)">
+                  <div class="k">MODEL ID</div>
+                  <div class="v model" id="model-id">taih-qwen-3b</div>
+                </div>
+              </div>
+              <div style="font-size:12px; color:var(--dim); line-height:1.7">
+                支持标准 OpenAI Chat Completions 格式，<br>可传 <span class="mono">stream: true</span> 获取流式输出。
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat"><div class="k">活跃 API Keys</div><div class="v" id="stat-active">0</div></div>
+            <div class="stat"><div class="k">累计调用次数</div><div class="v" id="stat-requests">0</div></div>
+            <div class="stat"><div class="k">账号状态</div><div class="v" style="font-size:15px; color:#8ff5dd">已验证邮箱</div></div>
+            <div class="stat"><div class="k">上游服务</div><div class="v" style="font-size:15px" id="stat-upstream">检测中…</div></div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px">
+              <div>
+                <h3 class="card-title">最近调用</h3>
+                <p class="card-sub">你账号下最近 20 次 API 调用记录</p>
+              </div>
+              <button class="btn btn-sm btn-ghost" id="refresh-dashboard" type="button">刷新</button>
+            </div>
+            <div class="table-wrap" id="logs-wrap"><div class="empty">还没有调用记录，创建 Key 后去「在线调试」试一下吧。</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ API Keys ============ -->
+      <section class="tab-panel" id="tab-keys">
+        <div class="page-head">
+          <div>
+            <h1>API Keys</h1>
+            <p>每个密钥都是 <span class="mono">SK</span> + 32 位小写字母和数字，服务端只保存哈希。</p>
+          </div>
+          <button class="btn btn-primary" id="create-key-btn" type="button">＋ 创建 API Key</button>
+        </div>
+        <div class="stack">
+          <div class="notice">
+            <b>仅展示一次：</b>新创建的完整 API Key 只在创建成功时完整显示一次，关闭弹窗后无法再次查看；请立即点击密钥复制并妥善保存。撤销后对应的 API 调用会立刻失效（返回 401）。
+          </div>
+          <div id="keys-wrap" class="keys-wrap"></div>
+        </div>
+      </section>
+
+      <!-- ============ 在线调试 ============ -->
+      <section class="tab-panel" id="tab-playground">
+        <div class="page-head">
+          <div>
+            <h1>在线调试</h1>
+            <p>粘贴你的 API Key 直接发起一次真实调用，验证接口是否有效。</p>
+          </div>
+        </div>
+        <div class="play-grid">
+          <div class="card">
+            <div class="stack" style="gap:12px">
+              <div>
+                <label class="field-label" for="play-key">API Key（Authorization: Bearer）</label>
+                <input class="input mono" id="play-key" type="password" autocomplete="off" spellcheck="false" placeholder="SKxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+              </div>
+              <div>
+                <label class="field-label" for="play-model">模型</label>
+                <select class="input" id="play-model">
+                  <option value="taih-qwen-3b">taih-qwen-3b</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="play-prompt">你的提问</label>
+                <textarea class="input" id="play-prompt" placeholder="你好，请用一句话介绍你自己。">你好，请用一句话介绍你自己。</textarea>
+              </div>
+              <div style="display:flex; gap:9px; align-items:center; flex-wrap:wrap">
+                <button class="btn btn-primary" id="play-send" type="button">发送测试请求</button>
+                <span class="small muted" id="play-status"></span>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:11px">
+              <h3 class="card-title" style="margin:0">响应结果</h3>
+              <button class="btn btn-sm btn-ghost" id="play-clear" type="button">清空</button>
+            </div>
+            <div class="play-result" id="play-result"><span class="placeholder">等待发送请求…</span></div>
+            <div class="play-meta" id="play-meta"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 接入文档 ============ -->
+      <section class="tab-panel" id="tab-docs">
+        <div class="page-head">
+          <div>
+            <h1>接入文档</h1>
+            <p>三种方式调用Termux AI Harness：cURL、Python、JavaScript。所有接口使用同一把密钥。</p>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <h3 class="card-title">1. 基本信息</h3>
+            <div class="doc-list">
+              <li>API 调用地址：<code id="doc-base">—</code></li>
+              <li>鉴权方式：请求头 <code>Authorization: Bearer SK...</code>（也支持 <code>X-API-Key</code>）</li>
+              <li>密钥格式：<code>SK</code> 开头 + 32 位小写字母和数字</li>
+              <li>模型：<code>taih-qwen-3b</code>（别名 <code>qwen2.5-3b</code>）</li>
+              <li>接口：<code>GET /v1/models</code>、<code>POST /v1/chat/completions</code>、<code>GET /v1/ping</code></li>
+            </div>
+          </div>
+          <div class="doc-grid">
+            <div class="card doc-section">
+              <h3>快速验证 Key</h3>
+              <p>先用最轻量的 /v1/ping 确认密钥有效。</p>
+              <div id="doc-ping"></div>
+            </div>
+            <div class="card doc-section">
+              <h3>聊天补全 · cURL</h3>
+              <p>标准 OpenAI Chat Completions 格式，支持 <code>stream: true</code>。</p>
+              <div id="doc-curl"></div>
+            </div>
+            <div class="card doc-section">
+              <h3>Python（requests）</h3>
+              <p>替换 Key 后直接运行，返回 JSON 结果。</p>
+              <div id="doc-python"></div>
+            </div>
+            <div class="card doc-section">
+              <h3>JavaScript（fetch）</h3>
+              <p>浏览器或 Node.js 18+ 均可直接调用。</p>
+              <div id="doc-js"></div>
+            </div>
+          </div>
+          <div class="card">
+            <h3 class="card-title">错误码说明</h3>
+            <div class="doc-list">
+              <li><code>401 invalid_api_key</code>：API Key 缺失、格式错误、无效或已撤销</li>
+              <li><code>400 invalid_request</code>：messages 为空或 JSON 格式错误</li>
+              <li><code>413 payload_too_large</code>：请求体超过 256KB</li>
+              <li><code>502 upstream_unavailable</code>：上游模型服务暂时不可用</li>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- ================= 创建 Key 弹窗 ================= -->
+<div class="modal hidden" id="modal-create" role="dialog" aria-modal="true" aria-labelledby="create-title">
+  <div class="modal-box" style="max-width:430px">
+    <h3 id="create-title">创建 API Key</h3>
+    <p class="desc">给密钥起个名字，方便区分用途。</p>
+    <label class="field-label" for="key-name-input">密钥名称</label>
+    <input class="input" id="key-name-input" type="text" maxlength="40" placeholder="例如：我的应用 / 测试用" value="默认密钥">
+    <div class="form-error" id="create-error"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="create-cancel" type="button">取消</button>
+      <button class="btn btn-primary" id="create-confirm" type="button">创建密钥</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 一次性展示 Key 弹窗 ================= -->
+<div class="modal hidden" id="modal-reveal" role="dialog" aria-modal="true" aria-labelledby="reveal-title">
+  <div class="modal-box">
+    <h3 id="reveal-title">🎉 API Key 创建成功</h3>
+    <p class="desc">这是唯一一次完整展示，关闭后将无法再次查看。</p>
+    <div class="warn-box"><b>请立即复制保存：</b>平台只保存密钥哈希。如果丢失，只能撤销后重新创建。</div>
+    <div class="key-reveal" id="reveal-key" role="button" tabindex="0" title="点击复制完整 API Key">—</div>
+    <div class="reveal-tip" id="reveal-tip">点击上方密钥即可自动复制到剪贴板</div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="reveal-close" type="button">我已保存，关闭</button>
+      <button class="btn btn-primary" id="reveal-copy" type="button">复制 API Key</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const API_BASE = (() => {
+    if (window.PLATFORM_API_BASE) return String(window.PLATFORM_API_BASE).replace(/\/$/, '');
+    if (location.hostname.endsWith('github.io')) return 'https://vzlqrzpclavcrlbwf5szlaf5di.srv.us';
+    return location.origin;
+  })();
+  const apiUrl = (path) => API_BASE + path;
+
+  const state = {
+    user: null,
+    dashboard: null,
+    tab: 'overview',
+    pendingEmail: '',
+    resendLeft: 0,
+    resendTimer: null,
+    newKey: null,
+    playLoading: false,
+  };
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function toast(msg) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  async function copyText(text) {
+    if (!text) return false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function api(path, opts = {}) {
+    const headers = Object.assign({'Content-Type': 'application/json'}, opts.headers || {});
+    const res = await fetch(apiUrl(path), {
+      credentials: 'include',
+      ...opts,
+      headers,
+    });
+    let data = {};
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok || data.ok === false) {
+      const msg = (data && (data.error || (data.error && data.error.message))) || ('请求失败（' + res.status + '）');
+      const err = new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
+      err.status = res.status;
+      err.code = data.code;
+      throw err;
+    }
+    return data;
+  }
+
+  function fmtTime(ts) {
+    if (!ts) return '—';
+    const d = new Date(ts * 1000);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getMonth() + 1}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function initials(email) {
+    return (email || 'U').slice(0, 1).toUpperCase();
+  }
+
+  function baseUrl() {
+    return API_BASE + '/v1';
+  }
+
+  function updateBaseTexts() {
+    const bu = baseUrl();
+    if ($('#base-url')) $('#base-url').textContent = bu;
+    if ($('#doc-base')) $('#doc-base').textContent = bu;
+    if ($('#sent-email')) $('#sent-email').textContent = state.pendingEmail || '';
+    const $curl = $('#quick-curl');
+    if ($curl) {
+      $curl.textContent = `curl ${bu}/chat/completions \\\n  -H "Authorization: Bearer SK你的密钥" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"taih-qwen-3b","messages":[{"role":"user","content":"你好"}]}'`;
+    }
+    const $docBase = $('#doc-base');
+    if ($docBase) $docBase.textContent = bu;
+  }
+
+  /* ---------------- 登录 ---------------- */
+  function showLogin() {
+    $('#app-view').classList.add('hidden');
+    $('#login-view').classList.remove('hidden');
+    updateBaseTexts();
+  }
+
+  function showApp() {
+    $('#login-view').classList.add('hidden');
+    $('#app-view').classList.remove('hidden');
+    $('#user-email').textContent = state.user.email;
+    $('#avatar').textContent = initials(state.user.email);
+    updateBaseTexts();
+    switchTab(state.tab || 'overview');
+    loadDashboard();
+  }
+
+  function setStep(step) {
+    $('#step-email').classList.toggle('hidden', step !== 'email');
+    $('#step-code').classList.toggle('hidden', step !== 'code');
+    if (step === 'code') setTimeout(() => $('#code-input').focus(), 50);
+  }
+
+  function startResendCountdown(seconds) {
+    state.resendLeft = seconds;
+    clearInterval(state.resendTimer);
+    const btn = $('#resend-btn');
+    const tick = () => {
+      if (state.resendLeft <= 0) {
+        clearInterval(state.resendTimer);
+        btn.disabled = false;
+        btn.textContent = '重新发送';
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = `${state.resendLeft}s`;
+      state.resendLeft--;
+    };
+    tick();
+    state.resendTimer = setInterval(tick, 1000);
+  }
+
+  function renderMailPreview() {
+    $('#smtp-sent').classList.add('hidden');
+  }
+
+  async function sendCode(isResend = false) {
+    const email = ($('#email-input').value || '').trim().toLowerCase();
+    const errEl = isResend ? $('#code-error') : $('#email-error');
+    if (!isResend) errEl.textContent = '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      errEl.textContent = '请输入有效的邮箱地址';
+      return;
+    }
+    const btn = isResend ? $('#resend-btn') : $('#send-code-btn');
+    btn.disabled = true;
+    const oldText = btn.textContent;
+    btn.textContent = '发送中…';
+    let success = false;
+    try {
+      const data = await api('/api/auth/send-code', { method: 'POST', body: JSON.stringify({ email }) });
+      state.pendingEmail = data.email;
+      $('#sent-email').textContent = data.email;
+      $('#smtp-sent').classList.add('hidden');
+      renderMailPreview();
+      $('#smtp-sent').textContent = `验证码邮件已发送至 ${data.email}，请查收邮箱（含垃圾箱），10 分钟内有效。`;
+      $('#smtp-sent').classList.remove('hidden');
+      toast('验证码已发送至邮箱');
+      setStep('code');
+      $('#code-input').value = '';
+      $('#code-error').textContent = '';
+      startResendCountdown(data.resend_after || 60);
+      $(isResend ? '#code-error' : '#email-error').textContent = '';
+      success = true;
+    } catch (e) {
+      if (e.status === 429 && e.message.includes('秒后再试')) {
+        errEl.textContent = e.message;
+      } else {
+        errEl.textContent = e.message || '发送失败，请稍后重试';
+      }
+      if (!isResend) { btn.disabled = false; btn.textContent = oldText; }
+    } finally {
+      if (!isResend) {
+        btn.disabled = false;
+        btn.textContent = oldText;
+      } else if (!success) {
+        btn.disabled = false;
+        btn.textContent = '重新发送';
+      }
+    }
+  }
+
+  async function verifyCode() {
+    const code = ($('#code-input').value || '').trim();
+    const errEl = $('#code-error');
+    errEl.textContent = '';
+    if (!/^\d{6}$/.test(code)) {
+      errEl.textContent = '请输入 6 位数字验证码';
+      return;
+    }
+    const btn = $('#verify-btn');
+    btn.disabled = true;
+    btn.textContent = '验证中…';
+    try {
+      const data = await api('/api/auth/verify-code', { method: 'POST', body: JSON.stringify({ email: state.pendingEmail, code }) });
+      state.user = data.user;
+      clearInterval(state.resendTimer);
+      toast(data.is_new ? '注册成功，欢迎加入Termux AI Harness' : '登录成功');
+      showApp();
+    } catch (e) {
+      errEl.textContent = e.message || '验证失败';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '验证并登录';
+    }
+  }
+
+  function bindLogin() {
+    $('#send-code-btn').addEventListener('click', () => sendCode(false));
+    $('#email-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendCode(false); });
+    $('#verify-btn').addEventListener('click', verifyCode);
+    $('#code-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') verifyCode(); });
+    $('#code-input').addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+    });
+    $('#resend-btn').addEventListener('click', () => sendCode(true));
+    $('#change-email-btn').addEventListener('click', () => {
+      setStep('email');
+      $('#email-error').textContent = '';
+      $('#code-error').textContent = '';
+      renderMailPreview();
+      $('#smtp-sent').classList.add('hidden');
+      setTimeout(() => $('#email-input').focus(), 40);
+    });
+    $('#logout-btn').addEventListener('click', async () => {
+      try { await api('/api/auth/logout', { method: 'POST', body: '{}' }); } catch (e) {}
+      state.user = null;
+      state.dashboard = null;
+      state.tab = 'overview';
+      state.pendingEmail = '';
+      $('#email-input').value = '';
+      $('#code-input').value = '';
+      $('#smtp-sent').classList.add('hidden');
+      setStep('email');
+      showLogin();
+      toast('已退出登录');
+    });
+  }
+
+  /* ---------------- 控制台 ---------------- */
+  function switchTab(tab) {
+    state.tab = tab;
+    $$('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+    $$('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + tab));
+    if (tab === 'docs') renderDocs();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderLogs(logs) {
+    const wrap = $('#logs-wrap');
+    if (!logs || !logs.length) {
+      wrap.innerHTML = '<div class="empty">还没有调用记录，创建 Key 后去「在线调试」试一下吧。</div>';
+      return;
+    }
+    const rows = logs.map((l) => {
+      const ok = l.status >= 200 && l.status < 300;
+      const tokens = (l.prompt_tokens || 0) + (l.completion_tokens || 0);
+      return `<tr>
+        <td class="mono">${esc(l.endpoint)}</td>
+        <td>${esc(l.key_name || '—')}</td>
+        <td class="mono">${esc(l.model || '—')}</td>
+        <td><span class="status-code ${ok ? '' : 'err'}">${l.status}</span></td>
+        <td class="mono">${l.latency_ms} ms</td>
+        <td class="mono">${tokens || '—'}</td>
+        <td>${fmtTime(l.created_at)}</td>
+      </tr>`;
+    }).join('');
+    wrap.innerHTML = `<table class="logs"><thead><tr><th>接口</th><th>密钥</th><th>模型</th><th>状态</th><th>耗时</th><th>Tokens</th><th>时间</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  function renderKeys(keys) {
+    const wrap = $('#keys-wrap');
+    if (!keys || !keys.length) {
+      wrap.innerHTML = '<div class="empty">还没有 API Key。点击右上角「创建 API Key」，创建你的第一把密钥。</div>';
+      return;
+    }
+    wrap.innerHTML = keys.map((k) => `
+      <div class="key-item ${k.active ? '' : 'revoked'}">
+        <div class="key-main">
+          <div class="key-name">${esc(k.name)} <span class="badge ${k.active ? '' : 'off'}">${k.active ? '启用中' : '已撤销'}</span></div>
+          <div class="key-hint">${esc(k.key_hint)}</div>
+          <div class="key-meta">
+            <span>创建于 ${fmtTime(k.created_at)}</span>
+            <span>最近调用 ${fmtTime(k.last_used_at)}</span>
+            <span>累计 ${k.request_count || 0} 次</span>
+          </div>
+        </div>
+        <div class="key-actions">
+          ${k.active ? `<button class="btn btn-sm btn-danger" data-revoke="${k.id}" data-name="${esc(k.name)}" type="button">撤销</button>` : ''}
+        </div>
+      </div>`).join('');
+    $$('[data-revoke]', wrap).forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.revoke;
+        const name = btn.dataset.name;
+        if (!confirm(`确定撤销「${name}」吗？撤销后该 Key 立即失效，无法恢复。`)) return;
+        btn.disabled = true;
+        try {
+          await api(`/api/keys/${id}/revoke`, { method: 'POST', body: '{}' });
+          toast('已撤销 API Key');
+          await loadDashboard();
+        } catch (e) {
+          toast(e.message || '撤销失败');
+          btn.disabled = false;
+        }
+      });
+    });
+  }
+
+  async function loadDashboard() {
+    try {
+      const data = await api('/api/dashboard');
+      state.dashboard = data;
+      state.user = data.user;
+      $('#user-email').textContent = data.user.email;
+      $('#avatar').textContent = initials(data.user.email);
+      $('#model-id').textContent = data.model;
+      $('#stat-active').textContent = data.stats.active_keys;
+      $('#stat-requests').textContent = data.stats.total_requests;
+      const up = $('#stat-upstream');
+      up.textContent = data.stats.upstream_ok ? '正常' : '异常';
+      up.style.color = data.stats.upstream_ok ? '#8ff5dd' : '#ff9db0';
+      const top = $('#top-status');
+      top.className = 'pill hide-sm ' + (data.stats.upstream_ok ? 'ok' : 'warn');
+      top.innerHTML = '<i></i> ' + (data.stats.upstream_ok ? '服务在线' : '上游异常');
+      renderKeys(data.keys);
+      renderLogs(data.logs);
+      const sel = $('#play-model');
+      const cur = sel.value;
+      sel.innerHTML = (data.model_aliases || [data.model]).map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+      if ((data.model_aliases || []).includes(cur)) sel.value = cur;
+      updateBaseTexts();
+    } catch (e) {
+      if (e.status === 401) {
+        state.user = null;
+        showLogin();
+      } else {
+        toast(e.message || '加载失败');
+      }
+    }
+  }
+
+  /* ---------------- 创建 / 展示 Key ---------------- */
+  function openCreateModal() {
+    $('#create-error').textContent = '';
+    $('#key-name-input').value = '默认密钥';
+    $('#modal-create').classList.remove('hidden');
+    setTimeout(() => { $('#key-name-input').focus(); $('#key-name-input').select(); }, 40);
+  }
+
+  function closeCreateModal() {
+    $('#modal-create').classList.add('hidden');
+  }
+
+  async function confirmCreateKey() {
+    const name = ($('#key-name-input').value || '').trim() || '默认密钥';
+    const errEl = $('#create-error');
+    errEl.textContent = '';
+    const btn = $('#create-confirm');
+    btn.disabled = true;
+    btn.textContent = '创建中…';
+    try {
+      const data = await api('/api/keys', { method: 'POST', body: JSON.stringify({ name }) });
+      const key = data.key;
+      state.newKey = key;
+      closeCreateModal();
+      showRevealModal(key);
+      loadDashboard();
+    } catch (e) {
+      errEl.textContent = e.message || '创建失败';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '创建密钥';
+    }
+  }
+
+  function showRevealModal(key) {
+    const keyEl = $('#reveal-key');
+    keyEl.textContent = key.key;
+    $('#reveal-tip').className = 'reveal-tip';
+    $('#reveal-tip').textContent = '点击上方密钥即可自动复制到剪贴板';
+    $('#reveal-copy').textContent = '复制 API Key';
+    $('#modal-reveal').classList.remove('hidden');
+  }
+
+  async function copyRevealKey() {
+    if (!state.newKey) return;
+    const ok = await copyText(state.newKey.key);
+    if (ok) {
+      $('#reveal-tip').className = 'reveal-tip ok';
+      $('#reveal-tip').textContent = '✓ 已复制到剪贴板，请妥善保存';
+      $('#reveal-copy').textContent = '✓ 已复制';
+      toast('API Key 已复制到剪贴板');
+    } else {
+      $('#reveal-tip').className = 'reveal-tip';
+      $('#reveal-tip').textContent = '复制失败，请长按 / 手动选中上方密钥复制';
+      toast('自动复制失败，请手动选择复制');
+    }
+  }
+
+  function closeRevealModal() {
+    $('#modal-reveal').classList.add('hidden');
+    state.newKey = null;
+    $('#reveal-key').textContent = '—';
+  }
+
+  function bindApp() {
+    $$('.nav-btn').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    $('#quick-create-key').addEventListener('click', openCreateModal);
+    $('#create-key-btn').addEventListener('click', openCreateModal);
+    $('#create-cancel').addEventListener('click', closeCreateModal);
+    $('#create-confirm').addEventListener('click', confirmCreateKey);
+    $('#key-name-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') confirmCreateKey(); });
+    $('#modal-create').addEventListener('click', (e) => { if (e.target === $('#modal-create')) closeCreateModal(); });
+    $('#reveal-key').addEventListener('click', copyRevealKey);
+    $('#reveal-key').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copyRevealKey(); } });
+    $('#reveal-copy').addEventListener('click', copyRevealKey);
+    $('#reveal-close').addEventListener('click', closeRevealModal);
+    $('#refresh-dashboard').addEventListener('click', async () => { await loadDashboard(); toast('已刷新'); });
+    $('#copy-base').addEventListener('click', async () => {
+      const ok = await copyText(baseUrl());
+      toast(ok ? 'API 调用地址已复制' : '复制失败');
+    });
+    // 通用复制按钮
+    document.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-copy], [data-copy-target]');
+      if (!btn) return;
+      let text = btn.getAttribute('data-copy');
+      if (btn.dataset.copyTarget) {
+        const el = document.getElementById(btn.dataset.copyTarget);
+        text = el ? el.textContent : '';
+      }
+      if (!text) return;
+      const ok = await copyText(text);
+      toast(ok ? '已复制到剪贴板' : '复制失败');
+    });
+    $('#play-clear').addEventListener('click', () => {
+      $('#play-result').innerHTML = '<span class="placeholder">等待发送请求…</span>';
+      $('#play-meta').innerHTML = '';
+      $('#play-status').textContent = '';
+    });
+    $('#play-send').addEventListener('click', runPlayground);
+  }
+
+  /* ---------------- 在线调试 ---------------- */
+  async function runPlayground() {
+    if (state.playLoading) return;
+    const key = ($('#play-key').value || '').trim();
+    const prompt = ($('#play-prompt').value || '').trim();
+    const model = $('#play-model').value || 'taih-qwen-3b';
+    const resultEl = $('#play-result');
+    const metaEl = $('#play-meta');
+    const statusEl = $('#play-status');
+    if (!key) { toast('请先粘贴你的 API Key'); $('#play-key').focus(); return; }
+    if (!prompt) { toast('请输入你的提问'); $('#play-prompt').focus(); return; }
+    state.playLoading = true;
+    const btn = $('#play-send');
+    btn.disabled = true;
+    btn.textContent = '请求中…';
+    statusEl.textContent = '正在请求 /v1/chat/completions …';
+    resultEl.innerHTML = '<span class="placeholder">模型思考中，请稍候…</span>';
+    metaEl.innerHTML = '';
+    const t0 = performance.now();
+    try {
+      const res = await fetch(apiUrl('/v1/chat/completions'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+        body: JSON.stringify({ model, messages: [{ role: 'user', content: prompt }], max_tokens: 512, temperature: 0.7 }),
+      });
+      const latency = Math.round(performance.now() - t0);
+      let data = null;
+      try { data = await res.json(); } catch (e) {}
+      if (!res.ok) {
+        const msg = (data && data.error && data.error.message) || ('请求失败（HTTP ' + res.status + '）');
+        resultEl.innerHTML = `<span style="color:#ff9db0">✗ ${esc(msg)}</span>`;
+        statusEl.textContent = '调用失败';
+        metaEl.innerHTML = `<span>HTTP ${res.status}</span><span>${latency} ms</span>`;
+      } else {
+        const content = data?.choices?.[0]?.message?.content ?? JSON.stringify(data, null, 2);
+        resultEl.textContent = content;
+        const u = data?.usage || {};
+        metaEl.innerHTML = `<span class="pill ok"><i></i> 调用有效 · HTTP ${res.status}</span><span>模型 ${esc(data?.model || model)}</span><span>${latency} ms</span><span>Tokens ${u.total_tokens || '—'}</span>`;
+        statusEl.textContent = '调用成功，API Key 有效';
+        toast('调用成功，API Key 有效');
+        loadDashboard();
+      }
+    } catch (e) {
+      resultEl.innerHTML = `<span style="color:#ff9db0">✗ 网络请求失败：${esc(e.message)}</span>`;
+      statusEl.textContent = '网络请求失败';
+    } finally {
+      state.playLoading = false;
+      btn.disabled = false;
+      btn.textContent = '发送测试请求';
+    }
+  }
+
+  /* ---------------- 文档 ---------------- */
+  function renderDocs() {
+    const bu = baseUrl();
+    const pingCode = `curl ${bu}/ping \\\n  -H "Authorization: Bearer SK你的密钥"`;
+    const curlCode = `curl ${bu}/chat/completions \\\n  -H "Authorization: Bearer SK你的密钥" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "taih-qwen-3b",\n    "messages": [{"role": "user", "content": "你好，介绍一下你自己"}],\n    "max_tokens": 512\n  }'`;
+    const pyCode = `import requests\n\nresp = requests.post(\n    "${bu}/chat/completions",\n    headers={"Authorization": "Bearer SK你的密钥"},\n    json={\n        "model": "taih-qwen-3b",\n        "messages": [{"role": "user", "content": "你好，介绍一下你自己"}],\n        "max_tokens": 512,\n    },\n    timeout=120,\n)\nresp.raise_for_status()\nprint(resp.json()["choices"][0]["message"]["content"])`;
+    const jsCode = `const res = await fetch("${bu}/chat/completions", {\n  method: "POST",\n  headers: {\n    "Content-Type": "application/json",\n    "Authorization": "Bearer SK你的密钥",\n  },\n  body: JSON.stringify({\n    model: "taih-qwen-3b",\n    messages: [{ role: "user", content: "你好，介绍一下你自己" }],\n    max_tokens: 512,\n  }),\n});\nconst data = await res.json();\nconsole.log(data.choices[0].message.content);`;
+    $('#doc-ping').innerHTML = codeBlock('cURL · 验证密钥', pingCode);
+    $('#doc-curl').innerHTML = codeBlock('cURL · 非流式', curlCode);
+    $('#doc-python').innerHTML = codeBlock('Python · requests', pyCode);
+    $('#doc-js').innerHTML = codeBlock('JavaScript · fetch', jsCode);
+  }
+
+  let docCodeSeq = 0;
+  function codeBlock(title, code) {
+    const id = 'doc-code-' + (++docCodeSeq);
+    return `<div class="code-block"><div class="code-head"><span>${esc(title)}</span><button class="copy-mini" type="button" data-copy-target="${id}">复制</button></div><pre><code id="${id}">${esc(code)}</code></pre></div>`;
+  }
+
+  /* ---------------- 启动 ---------------- */
+  async function boot() {
+    bindLogin();
+    bindApp();
+    updateBaseTexts();
+    // 拉取公开健康信息（模型名）
+    try {
+      const h = await fetch(apiUrl('/api/health'), { credentials: 'include' }).then((r) => r.json());
+      if (h && h.model) {
+        $('#login-model').textContent = h.model;
+        $('#model-id').textContent = h.model;
+      }
+    } catch (e) {}
+    try {
+      const me = await api('/api/auth/me');
+      state.user = me.user;
+      showApp();
+    } catch (e) {
+      showLogin();
+    }
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
